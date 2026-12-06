@@ -13,7 +13,7 @@ from werkzeug.utils import secure_filename
 import re
 
 app = Flask(__name__)
-app.secret_key = "supersecretkey"
+app.secret_key = os.environ.get("FLASK_SECRET_KEY") or os.urandom(24)
 
 # Optimized for Mobile & Ngrok compatibility
 app.config.update(
@@ -84,21 +84,20 @@ def init_db():
         except sqlite3.OperationalError:
             pass 
             
-    # Create default admin if none exists
+    # Create default admin from environment variables if none exists
     c.execute('SELECT COUNT(*) FROM admins')
     if c.fetchone()[0] == 0:
-        # For demo purposes, using a simple password. In production, use hashing.
-        c.execute('INSERT INTO admins (username, password) VALUES (?, ?)', ('admin', 'admin1'))
-    else:
-        # Ensure the admin password is updated if it matches the previous default
-        c.execute('UPDATE admins SET password = ? WHERE username = ? AND password = ?', ('admin1', 'admin', 'admin123'))
+        admin_username = os.environ.get("ADMIN_USERNAME")
+        admin_password = os.environ.get("ADMIN_PASSWORD")
+        if admin_username and admin_password:
+            c.execute('INSERT INTO admins (username, password) VALUES (?, ?)', (admin_username, admin_password))
         
     conn.commit()
     conn.close()
 
 init_db()
 
-GOOGLE_CLIENT_ID = "858016731730-ms7hnq775deqcjp6b2r5680q0gehmrd3.apps.googleusercontent.com".strip()
+GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
 
 # Initialize YOLOv8 Model
 model = YOLO('best.pt')  # Ensure best.pt is in the same directory
